@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monopoly Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            grid-template-rows: repeat(11, 1fr);
+            width: 660px;
+            height: 660px;
+            gap: 0;
+            background: #2c5530;
+            border: 4px solid #2c5530;
+            border-radius: 8px;
+        }
+        
+        .property {
+            border: 1px solid #333;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 9px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 2px;
+            position: relative;
+            overflow: visible;
+        }
+        
+        .property:hover {
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        
+        .center-area {
+            grid-column: 2 / 11;
+            grid-row: 2 / 11;
+            background: linear-gradient(135deg, #f0f8ff, #e6f3ff);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            border: 2px solid #2c5530;
+        }
+        
+        .player-piece {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 10px;
+            color: white;
+            z-index: 20;
+            transition: all 0.5s ease;
+            top: 0;
+            left: 0;
+        }
+        
+        .dice {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .dice:hover {
+            transform: scale(1.1);
+        }
+        
+        .dice.rolling {
+            animation: roll 0.5s ease-in-out;
+        }
+        
+        @keyframes roll {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(90deg); }
+            50% { transform: rotate(180deg); }
+            75% { transform: rotate(270deg); }
+        }
+        
+        .property-color {
+            height: 15px;
+            width: 100%;
+        }
+        
+        .house {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            margin: 1px;
+            border-radius: 2px;
+        }
+        
+        .hotel {
+            width: 12px;
+            height: 8px;
+            background: #ef4444;
+            margin: 1px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-100 to-blue-100 min-h-screen p-4">
+    <div class="container mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <h1 class="text-5xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-2">
+                🏠 MONOPOLY 🏠
+            </h1>
+            <p class="text-lg text-gray-600">Klasik Board Game - Beli, Jual, dan Menangkan!</p>
+        </div>
+
+        <!-- Player Login -->
+        <div id="playerLogin" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl p-8 mb-6">
+            <h2 class="text-2xl font-bold text-center mb-6">🎮 Login Pemain</h2>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Jumlah Pemain:</label>
+                <select id="playerCount" class="w-full p-3 border border-gray-300 rounded-lg" onchange="generatePlayerInputs()">
+                    <option value="2">2 Pemain</option>
+                    <option value="3">3 Pemain</option>
+                    <option value="4">4 Pemain</option>
+                </select>
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">⏰ Durasi Game:</label>
+                <select id="gameTimer" class="w-full p-3 border border-gray-300 rounded-lg">
+                    <option value="10">10 Menit (Cepat)</option>
+                    <option value="15" selected>15 Menit (Normal)</option>
+                    <option value="20">20 Menit (Santai)</option>
+                    <option value="30">30 Menit (Panjang)</option>
+                    <option value="0">Tanpa Batas Waktu</option>
+                </select>
+                <p class="text-xs text-gray-500 mt-1">Game akan berakhir otomatis saat waktu habis</p>
+            </div>
+            
+            <div id="playerInputs" class="mb-6">
+                <!-- Player name inputs will be generated here -->
+            </div>
+            
+            <button onclick="proceedToGame()" class="w-full bg-gradient-to-r from-green-500 to-blue-500 text-white py-3 rounded-lg font-bold text-lg hover:shadow-lg transition-all">
+                ➡️ Lanjut ke Game
+            </button>
+        </div>
+
+        <!-- Game Setup -->
+        <div id="gameSetup" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl p-8 mb-6 hidden">
+            <h2 class="text-2xl font-bold text-center mb-6">🎯 Siap Bermain!</h2>
+            
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-3">Pemain yang Terdaftar:</h3>
+                <div id="registeredPlayers" class="space-y-2">
+                    <!-- Registered players will be shown here -->
+                </div>
+            </div>
+            
+            <button onclick="startGame()" class="w-full bg-gradient-to-r from-green-500 to-blue-500 text-white py-3 rounded-lg font-bold text-lg hover:shadow-lg transition-all">
+                🎮 Mulai Game
+            </button>
+            
+            <button onclick="backToLogin()" class="w-full bg-gray-500 text-white py-2 rounded-lg font-bold mt-3 hover:bg-gray-600 transition-all">
+                ⬅️ Kembali ke Login
+            </button>
+        </div>
+
+        <!-- Game Board -->
+        <div id="gameBoard" class="hidden">
+            <div class="flex flex-wrap justify-center gap-6">
+                <!-- Board -->
+                <div class="board" id="monopolyBoard">
+                    <!-- Board will be generated by JavaScript -->
+                </div>
+
+                <!-- Game Controls -->
+                <div class="bg-white rounded-2xl shadow-xl p-6 w-80">
+                    <!-- Timer -->
+                    <div id="gameTimerDisplay" class="mb-6 hidden">
+                        <h3 class="text-xl font-bold mb-2">⏰ Waktu Tersisa</h3>
+                        <div class="bg-gradient-to-r from-red-50 to-orange-50 p-4 rounded-lg border-2 border-orange-200">
+                            <div id="timerDisplay" class="text-3xl font-bold text-center text-orange-600">15:00</div>
+                            <div class="text-center text-sm text-gray-600 mt-1">Game berakhir otomatis</div>
+                        </div>
+                    </div>
+
+                    <!-- Current Player -->
+                    <div class="mb-6">
+                        <h3 class="text-xl font-bold mb-2">Giliran Pemain</h3>
+                        <div id="currentPlayerInfo" class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex items-center mb-2">
+                                <div id="currentPlayerPiece" class="w-6 h-6 rounded-full mr-3"></div>
+                                <span id="currentPlayerName" class="font-bold">Player 1</span>
+                            </div>
+                            <div class="text-sm text-gray-600">
+                                Uang: Rp <span id="currentPlayerMoney">1500</span><br>
+                                Poin: <span id="currentPlayerPoints" class="text-blue-600 font-bold">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dice -->
+                    <div class="mb-6">
+                        <h4 class="font-bold mb-3">Lempar Dadu</h4>
+                        <div class="flex justify-center mb-3">
+                            <div id="dice1" class="dice">1</div>
+                            <div id="dice2" class="dice">1</div>
+                        </div>
+                        <button id="rollButton" onclick="rollDice()" class="w-full bg-blue-500 text-white py-2 rounded-lg font-bold hover:bg-blue-600 transition-all">
+                            🎲 Lempar Dadu
+                        </button>
+                        <div id="diceResult" class="text-center mt-2 font-bold"></div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="mb-6">
+                        <h4 class="font-bold mb-3">Aksi</h4>
+                        <div id="actionButtons" class="space-y-2">
+                            <button id="buyButton" onclick="buyProperty()" class="w-full bg-green-500 text-white py-2 rounded-lg font-bold hover:bg-green-600 transition-all hidden">
+                                💰 Beli Properti
+                            </button>
+                            <button id="endTurnButton" onclick="endTurn()" class="w-full bg-gray-500 text-white py-2 rounded-lg font-bold hover:bg-gray-600 transition-all">
+                                ➡️ Akhiri Giliran
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Property Info -->
+                    <div id="propertyInfo" class="bg-gray-50 p-4 rounded-lg hidden">
+                        <h4 class="font-bold mb-2">Info Properti</h4>
+                        <div id="propertyDetails"></div>
+                    </div>
+                </div>
+
+                <!-- Players Info -->
+                <div class="bg-white rounded-2xl shadow-xl p-6 w-80">
+                    <h3 class="text-xl font-bold mb-4">Pemain</h3>
+                    <div id="playersInfo" class="space-y-3">
+                        <!-- Players info will be generated -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Messages -->
+        <div id="gameMessages" class="fixed bottom-4 right-4 max-w-sm">
+            <!-- Messages will appear here -->
+        </div>
+
+        <!-- Question Modal -->
+        <div id="questionModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
+                <div class="text-center mb-6">
+                    <h3 class="text-2xl font-bold text-blue-600 mb-2">🧠 Soal Tantangan!</h3>
+                    <p class="text-gray-600">Jawab dengan benar untuk mendapat bonus!</p>
+                </div>
+                
+                <div id="questionContent" class="mb-6">
+                    <div id="questionText" class="text-lg font-semibold mb-4 text-center"></div>
+                    <div id="questionOptions" class="space-y-3">
+                        <!-- Options will be generated here -->
+                    </div>
+                </div>
+                
+                <div id="questionReward" class="text-center text-sm text-gray-600 mb-4">
+                    Bonus: <span class="text-green-600 font-bold">Rp <span id="rewardAmount">0</span></span> | 
+                    Denda: <span class="text-red-600 font-bold">Rp <span id="penaltyAmount">0</span></span>
+                </div>
+                
+                <div id="questionResult" class="text-center mb-4 hidden">
+                    <div id="resultMessage" class="text-lg font-bold mb-2"></div>
+                    <div id="resultExplanation" class="text-sm text-gray-600"></div>
+                </div>
+                
+                <div class="flex justify-center">
+                    <button id="closeQuestionBtn" onclick="closeQuestion()" class="bg-gray-500 text-white px-6 py-2 rounded-lg font-bold hover:bg-gray-600 transition-all hidden">
+                        Lanjutkan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game End Modal -->
+        <div id="gameEndModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4">
+                <div class="text-center mb-6">
+                    <h3 class="text-3xl font-bold text-yellow-600 mb-2">🏆 Game Selesai!</h3>
+                    <p class="text-gray-600">Waktu habis! Mari lihat siapa pemenangnya</p>
+                </div>
+                
+                <div id="finalResults" class="mb-6">
+                    <!-- Final results will be shown here -->
+                </div>
+                
+                <div class="flex justify-center space-x-4">
+                    <button onclick="restartGame()" class="bg-green-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-green-600 transition-all">
+                        🔄 Main Lagi
+                    </button>
+                    <button onclick="backToMenu()" class="bg-blue-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-600 transition-all">
+                        🏠 Menu Utama
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Data
+        const questionBank = [
+            // Soal dari Arsitektur Von Neumann
+            { question: "Menurut Arsitektur Von Neumann, komputer modern dibagi menjadi 3 komponen utama. Apa sajakah itu?", options: ["Perangkat Input, Perangkat Lunak, Perangkat Keras", "Perangkat Input, Unit Pemrosesan Pusat (CPU), Memori (RAM)", "Monitor, Keyboard, CPU", "RAM, Perangkat Keras, Perangkat Lunak"], correct: 1, reward: 200, penalty: 100 },
+            { question: "Dalam Arsitektur Von Neumann, komponen yang bertugas memberikan perintah ke komputer disebut...", options: ["Perangkat Output", "Unit Pemrosesan Pusat", "Perangkat Input", "Memori"], correct: 2, reward: 150, penalty: 75 },
+            { question: "Keyboard dan mouse adalah contoh dari...", options: ["Perangkat Output", "Perangkat Lunak", "Memori", "Perangkat Input"], correct: 3, reward: 150, penalty: 75 },
+            { question: "Komponen yang berfungsi sebagai 'otak' yang mengeksekusi semua instruksi dan perhitungan adalah...", options: ["Perangkat Input", "Unit Pemrosesan Pusat (CPU)", "Memori (RAM)", "Perangkat Output"], correct: 1, reward: 250, penalty: 125 },
+            { question: "Monitor dan printer adalah contoh dari...", options: ["Perangkat Input", "Perangkat Lunak", "Perangkat Output", "Memori"], correct: 2, reward: 150, penalty: 75 },
+            { question: "Apa fungsi utama dari Memori (RAM) dalam Arsitektur Von Neumann?", options: ["Menyimpan data permanen", "Mengeksekusi instruksi", "Menyimpan data sementara untuk program yang aktif", "Memberikan perintah ke komputer"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Von Neumann Architecture adalah fondasi untuk komputer modern, dari laptop hingga...", options: ["TV analog", "printer manual", "smartphone", "mesin ketik"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Apa peran 'Perangkat Keras' dalam Arsitektur Von Neumann?", options: ["Memberikan perintah", "Menyimpan data", "Mengeksekusi program", "Semua komponen fisik komputer"], correct: 3, reward: 170, penalty: 85 },
+            { question: "Komponen yang bertanggung jawab untuk menampilkan hasil kerja komputer adalah...", options: ["Perangkat Input", "Perangkat Output", "CPU", "RAM"], correct: 1, reward: 160, penalty: 80 },
+            { question: "Penyimpanan data sementara oleh Memori (RAM) sifatnya...", options: ["permanen", "tidak penting", "volatil (sementara)", "hanya untuk teks"], correct: 2, reward: 190, penalty: 95 },
+
+            // Soal dari Siklus Input-Process-Output (IPO)
+            { question: "Siklus IPO terdiri dari 3 langkah fundamental, yaitu...", options: ["Awal-Tengah-Akhir", "Input-Proses-Output", "Data-Analisis-Informasi", "Kirim-Terima-Tampilkan"], correct: 1, reward: 200, penalty: 100 },
+            { question: "Dalam siklus IPO, 'Input' adalah...", options: ["Hasil yang ditampilkan", "Instruksi yang dieksekusi", "Data mentah atau perintah yang dimasukkan ke sistem", "Penyimpanan data"], correct: 2, reward: 150, penalty: 75 },
+            { question: "Apa yang dilakukan oleh 'Process' dalam siklus IPO?", options: ["Menampilkan data", "Menerima data dari pengguna", "Mengambil data dan menjalankan instruksi untuk mengolahnya", "Menyimpan data secara permanen"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Dalam siklus IPO, 'Output' adalah...", options: ["Hasil olahan data yang ditampilkan sebagai informasi", "Perintah yang diberikan", "Data mentah yang belum diolah", "CPU yang bekerja"], correct: 0, reward: 180, penalty: 90 },
+            { question: "Mengetik di keyboard adalah contoh dari fase...", options: ["Input", "Proses", "Output", "Selesai"], correct: 0, reward: 150, penalty: 75 },
+            { question: "Menampilkan teks di layar setelah diketik adalah contoh dari fase...", options: ["Input", "Proses", "Output", "Kirim"], correct: 2, reward: 150, penalty: 75 },
+            { question: "Mengeksekusi instruksi untuk memproses data merupakan tugas dari...", options: ["Input Device", "Output Device", "CPU", "Memory"], correct: 2, reward: 210, penalty: 105 },
+            { question: "Mengapa siklus IPO penting untuk dipahami?", options: ["Untuk membuat komputer lebih cepat", "Untuk mengerti cara data diubah menjadi informasi", "Hanya berlaku untuk komputer kuno", "Agar bisa mengetik lebih cepat"], correct: 1, reward: 170, penalty: 85 },
+            { question: "Memberikan data mentah ke sistem adalah langkah pertama dari...", options: ["Proses", "Output", "Siklus IPO", "Arsitektur Von Neumann"], correct: 2, reward: 160, penalty: 80 },
+            { question: "Langkah terakhir dalam mengubah data menjadi informasi adalah...", options: ["Input", "Proses", "Output", "Penyimpanan"], correct: 2, reward: 180, penalty: 90 },
+
+            // Soal dari Peran Sistem Operasi (OS)
+            { question: "Apa peran utama dari Sistem Operasi (OS)?", options: ["Mengelola printer", "Menampilkan gambar di layar", "Manajer utama yang memastikan semua komponen bekerja sama secara harmonis", "Menjalankan satu aplikasi saja"], correct: 2, reward: 250, penalty: 125 },
+            { question: "Salah satu tugas utama OS yang mengelola CPU dan semua tugas yang sedang berjalan adalah...", options: ["Manajemen Sumber Daya", "Manajemen Proses", "Manajemen Berkas", "Antarmuka Pengguna"], correct: 1, reward: 220, penalty: 110 },
+            { question: "Tugas OS yang bertanggung jawab untuk mengalokasikan memori ke aplikasi dan memastikan tidak ada tabrakan adalah...", options: ["Manajemen Memori", "Manajemen Proses", "Manajemen Sumber Daya", "Antarmuka Pengguna"], correct: 0, reward: 240, penalty: 120 },
+            { question: "Ketika Anda menyimpan file di hard drive, tugas OS yang bertanggung jawab adalah...", options: ["Manajemen Berkas", "Manajemen Memori", "Manajemen Proses", "Antarmuka Pengguna"], correct: 0, reward: 210, penalty: 105 },
+            { question: "Apa tugas OS yang memungkinkan interaksi antara pengguna dan komputer?", options: ["Manajemen Proses", "Manajemen Berkas", "Manajemen Sumber Daya", "Antarmuka Pengguna"], correct: 3, reward: 200, penalty: 100 },
+            { question: "Contoh dari 'Antarmuka Pengguna' adalah...", options: ["CPU", "Folder di komputer", "Desktop dan ikon yang bisa diklik", "RAM"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Yang manakah **bukan** tugas utama dari Sistem Operasi?", options: ["Manajemen Sumber Daya", "Membuat perangkat keras", "Manajemen Berkas", "Manajemen Proses"], correct: 1, reward: 190, penalty: 95 },
+            { question: "Sistem operasi paling dominan di pasar desktop global adalah...", options: ["macOS", "Linux", "Windows", "ChromeOS"], correct: 2, reward: 230, penalty: 115 },
+            { question: "Tanpa OS, komputer hanyalah kumpulan komponen elektronik yang...", options: ["bisa digunakan untuk bermain game", "tidak dapat berkomunikasi satu sama lain", "sangat cepat", "bisa digunakan untuk telepon"], correct: 1, reward: 260, penalty: 130 },
+            { question: "Tugas OS yang mengelola perangkat fisik seperti printer dan keyboard disebut...", options: ["Manajemen Sumber Daya", "Manajemen Proses", "Manajemen Berkas", "Antarmuka Pengguna"], correct: 0, reward: 220, penalty: 110 },
+
+            // Soal dari Penerapan Sehari-hari (Smartphone)
+            { question: "Ketika Anda menyentuh ikon aplikasi di layar smartphone, ini termasuk dalam fase...", options: ["Output", "Proses", "Input", "Penyimpanan"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Setelah menyentuh ikon aplikasi, apa yang diproses oleh OS?", options: ["Suara sentuhan", "Getaran", "Perintah untuk memuat dan menjalankan aplikasi", "Menyimpan ikon"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Aplikasi terbuka dan antarmuka ditampilkan di layar smartphone adalah contoh dari...", options: ["Input", "Proses", "Output", "Selesai"], correct: 2, reward: 170, penalty: 85 },
+            { question: "Fase 'Input' pada smartphone bisa berupa...", options: ["Mendengar suara", "Menampilkan gambar", "Menyentuh layar", "Mencetak dokumen"], correct: 2, reward: 160, penalty: 80 },
+            { question: "Fase 'Proses' pada smartphone melibatkan...", options: ["Mendengarkan suara", "Menampilkan antarmuka", "Menyentuh layar", "OS memproses sentuhan dan memerintahkan CPU"], correct: 3, reward: 230, penalty: 115 },
+            { question: "Yang manakah bukan contoh 'Output' dari sebuah smartphone?", options: ["Aplikasi terbuka di layar", "Nada dering", "Getaran", "Menyentuh layar"], correct: 3, reward: 180, penalty: 90 },
+            { question: "Bagaimana RAM berperan dalam proses membuka aplikasi di smartphone?", options: ["RAM berfungsi sebagai input", "RAM menyimpan data sementara untuk aplikasi yang sedang berjalan", "RAM hanya berfungsi untuk memutar musik", "RAM mengatur koneksi internet"], correct: 1, reward: 250, penalty: 125 },
+            { question: "CPU pada smartphone bertanggung jawab untuk...", options: ["Menyimpan foto", "Mendengarkan perintah suara", "Mengelola sentuhan layar", "Mengeksekusi instruksi dari OS"], correct: 3, reward: 220, penalty: 110 },
+            { question: "Saat Anda mengambil foto dengan smartphone, fase 'Input' adalah...", options: ["Kamera menangkap gambar", "Gambar disimpan", "Gambar ditampilkan", "Gambar diunggah"], correct: 0, reward: 200, penalty: 100 },
+            { question: "Pesan yang muncul di layar setelah Anda mengirim email dari smartphone adalah contoh dari...", options: ["Input", "Proses", "Output", "Pengaturan"], correct: 2, reward: 190, penalty: 95 },
+
+            // Soal dari Penerapan Sehari-hari (Mesin ATM)
+            { question: "Dalam kasus mesin ATM, 'Input' adalah...", options: ["Uang tunai keluar", "Struk dicetak", "Kamu memasukkan kartu, PIN, dan memilih jumlah penarikan", "Mesin memverifikasi data"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Fase 'Proses' pada mesin ATM terjadi saat...", options: ["Uang tunai keluar", "Mesin memverifikasi data dan memproses transaksi", "Kamu memasukkan kartu", "Struk dicetak"], correct: 1, reward: 250, penalty: 125 },
+            { question: "Struk yang dicetak oleh mesin ATM adalah contoh dari...", options: ["Input", "Proses", "Output", "Verifikasi"], correct: 2, reward: 170, penalty: 85 },
+            { question: "Bagaimana 'Output' dari mesin ATM dapat diterima oleh pengguna?", options: ["Melalui sentuhan layar", "Hanya melalui struk", "Uang tunai yang dikeluarkan dan struk yang dicetak", "Melalui suara"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Proses 'verifikasi data ke server bank' oleh mesin ATM termasuk dalam fase...", options: ["Input", "Proses", "Output", "Kirim"], correct: 1, reward: 240, penalty: 120 },
+            { question: "Jika Anda ingin menarik uang tunai, apa langkah 'Input' pertama yang harus Anda lakukan?", options: ["Mengambil uang", "Memilih jumlah penarikan", "Memasukkan PIN", "Menekan tombol 'Cancel'"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Jika struk tidak dicetak setelah penarikan, 'Output' apa yang tetap terjadi?", options: ["Verifikasi gagal", "Tidak ada output", "Uang tunai tetap dikeluarkan", "Kartu tertahan"], correct: 2, reward: 210, penalty: 105 },
+            { question: "Proses 'menghitung sisa saldo' setelah penarikan uang termasuk dalam...", options: ["Input", "Proses", "Output", "Penyimpanan"], correct: 1, reward: 230, penalty: 115 },
+            { question: "Input pada mesin ATM dapat dilakukan dengan...", options: ["Memasukkan kartu dan PIN", "Hanya dengan PIN", "Hanya dengan kartu", "Dengan suara"], correct: 0, reward: 180, penalty: 90 },
+            { question: "Proses 'mencetak struk' adalah tindakan dari...", options: ["Input Device", "Output Device", "CPU", "User"], correct: 1, reward: 170, penalty: 85 },
+            
+            // Soal tambahan dari materi
+            { question: "Apa fungsi utama dari CPU?", options: ["Menyimpan data", "Mengeksekusi program", "Menampilkan gambar", "Mengelola jaringan"], correct: 1, reward: 240, penalty: 120 },
+            { question: "RAM adalah singkatan dari...", options: ["Read Access Memory", "Random Access Memory", "Run All Memory", "Ready Access Machine"], correct: 1, reward: 190, penalty: 95 },
+            { question: "Istilah 'otak komputer' merujuk pada komponen...", options: ["Monitor", "RAM", "CPU", "Keyboard"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Sistem operasi yang paling dominan digunakan di smartphone adalah...", options: ["Android", "iOS", "Windows Phone", "Linux"], correct: 0, reward: 200, penalty: 100 },
+            { question: "Sebuah hard disk drive (HDD) atau solid state drive (SSD) dapat diklasifikasikan sebagai...", options: ["Perangkat Input", "Perangkat Output", "Memori Jangka Panjang", "CPU"], correct: 2, reward: 220, penalty: 110 },
+            { question: "Apa yang membedakan RAM dan hard drive?", options: ["RAM lebih lambat dan permanen", "RAM lebih cepat dan sementara", "Hard drive digunakan untuk menjalankan program", "Hard drive lebih kecil dari RAM"], correct: 1, reward: 250, penalty: 125 },
+            { question: "Printer adalah contoh dari perangkat...", options: ["Input", "Output", "CPU", "Memori"], correct: 1, reward: 150, penalty: 75 },
+            { question: "Tugas OS 'Manajemen Sumber Daya' berkaitan dengan...", options: ["Mengatur waktu CPU", "Mengelola penggunaan perangkat keras", "Menyimpan file", "Menampilkan antarmuka"], correct: 1, reward: 230, penalty: 115 },
+            { question: "Sistem operasi memungkinkan komputer menjalankan beberapa aplikasi sekaligus. Tugas OS yang mengelola ini disebut...", options: ["Manajemen Memori", "Manajemen Berkas", "Manajemen Proses", "Antarmuka Pengguna"], correct: 2, reward: 240, penalty: 120 },
+            { question: "Mengapa sebuah komputer tidak berguna tanpa OS?", options: ["Karena tidak bisa terhubung ke internet", "Karena tidak ada yang bisa mengelola perangkat keras dan lunak", "Karena tidak bisa dinyalakan", "Karena tidak ada layar"], correct: 1, reward: 260, penalty: 130 },
+            { question: "Apa peran 'Input' dalam sebuah kalkulator?", options: ["Menampilkan hasil", "Tombol yang ditekan", "Layar", "Perhitungan di dalamnya"], correct: 1, reward: 150, penalty: 75 },
+            { question: "Fase 'Output' pada kalkulator adalah...", options: ["Tombol yang ditekan", "Hasil yang ditampilkan di layar", "Perhitungan di dalamnya", "Baterai"], correct: 1, reward: 160, penalty: 80 },
+            { question: "Ketika Anda berbicara ke mikrofon, perangkat ini berfungsi sebagai...", options: ["Perangkat Output", "Perangkat Input", "CPU", "Memori"], correct: 1, reward: 180, penalty: 90 },
+            { question: "Speaker adalah contoh dari perangkat...", options: ["Input", "Output", "CPU", "Memori"], correct: 1, reward: 150, penalty: 75 },
+            { question: "Proses 'booting' atau menyalakan komputer adalah salah satu fungsi dari...", options: ["Perangkat Keras", "Sistem Operasi", "Perangkat Lunak Aplikasi", "Antivirus"], correct: 1, reward: 270, penalty: 135 },
+            { question: "Bagian dari OS yang bertugas sebagai 'Antarmuka' untuk mengelola file dan folder adalah...", options: ["Manajemen Proses", "File Explorer (Windows) atau Finder (macOS)", "Kernel", "Registry"], correct: 1, reward: 210, penalty: 105 },
+            { question: "Jika Anda memindai dokumen dengan scanner, perangkat ini adalah...", options: ["Perangkat Output", "Perangkat Input", "Perangkat Proses", "Perangkat Penyimpanan"], correct: 1, reward: 190, penalty: 95 },
+            { question: "Apa yang dimaksud dengan 'Kernel' dalam Sistem Operasi?", options: ["Bagian dari OS yang berinteraksi langsung dengan hardware", "Antarmuka pengguna grafis", "Penyimpanan file", "Aplikasi antivirus"], correct: 0, reward: 280, penalty: 140 },
+            { question: "Penyimpanan file di dalam folder adalah tugas dari...", options: ["Manajemen Memori", "Manajemen Berkas", "Manajemen Sumber Daya", "Manajemen Proses"], correct: 1, reward: 200, penalty: 100 },
+            { question: "Layar sentuh pada smartphone menggabungkan fungsi dari...", options: ["Input dan CPU", "Input dan Output", "Proses dan Output", "Memori dan Proses"], correct: 1, reward: 220, penalty: 110 },
+            { question: "Contoh dari 'Perangkat Output' pada mesin ATM adalah...", options: ["Keyboard PIN", "Layar sentuh", "Struk", "Pembaca kartu"], correct: 2, reward: 170, penalty: 85 },
+            { question: "Apa yang terjadi di fase 'Proses' saat Anda memasukkan PIN di ATM?", options: ["PIN ditampilkan di layar", "Uang keluar", "PIN dikirim ke server bank untuk verifikasi", "PIN disimpan di ATM"], correct: 2, reward: 240, penalty: 120 },
+            { question: "Bagian dari CPU yang melakukan semua perhitungan aritmatika dan logika adalah...", options: ["ALU (Arithmetic Logic Unit)", "Control Unit", "Register", "Cache"], correct: 0, reward: 300, penalty: 150 },
+            { question: "Tugas 'Manajemen Proses' dari OS meliputi...", options: ["Menghentikan proses", "Memulai proses", "Menjadwalkan proses", "Semua jawaban benar"], correct: 3, reward: 250, penalty: 125 },
+            { question: "Sistem operasi menyediakan lingkungan untuk menjalankan program. Ini adalah bagian dari tugas...", options: ["Manajemen Sumber Daya", "Manajemen Berkas", "Manajemen Proses", "Antarmuka Pengguna"], correct: 2, reward: 260, penalty: 130 },
+            { question: "Dalam Arsitektur Von Neumann, data dan instruksi disimpan di tempat yang sama, yaitu...", options: ["CPU", "Memori", "Perangkat Input", "Perangkat Output"], correct: 1, reward: 280, penalty: 140 },
+            { question: "Sistem operasi yang sering digunakan untuk server dan pengembangan adalah...", options: ["Windows", "Linux", "macOS", "Android"], correct: 1, reward: 270, penalty: 135 },
+            { question: "Apa yang terjadi di fase 'Input' pada saat Anda menekan tombol di keyboard?", options: ["Huruf muncul di layar", "Sinyal listrik dikirim ke komputer", "Komputer mencetak dokumen", "Komputer mati"], correct: 1, reward: 190, penalty: 95 },
+            { question: "Sebuah webcam adalah contoh dari...", options: ["Perangkat Output", "Perangkat Input", "Perangkat Penyimpanan", "Perangkat Lunak"], correct: 1, reward: 180, penalty: 90 },
+            { question: "Tugas OS yang mengelola interaksi antara aplikasi dan perangkat keras disebut...", options: ["Manajemen Sumber Daya", "Antarmuka Pengguna", "Manajemen Berkas", "Kernel"], correct: 0, reward: 250, penalty: 125 },
+            { question: "Kapan siklus IPO berakhir?", options: ["Saat pengguna menekan tombol", "Saat data diubah menjadi informasi dan ditampilkan", "Saat komputer dimatikan", "Tidak pernah berakhir"], correct: 1, reward: 210, penalty: 105 },
+            { question: "Apa peran 'prosesor' dalam Von Neumann Architecture?", options: ["Untuk menyimpan data", "Untuk menampilkan output", "Untuk mengelola input", "Untuk mengeksekusi instruksi"], correct: 3, reward: 280, penalty: 140 },
+            { question: "Yang manakah contoh dari siklus IPO?", options: ["Menyalakan komputer", "Membaca buku", "Mengetik dokumen, memproses, lalu mencetak", "Menonton film"], correct: 2, reward: 230, penalty: 115 },
+            { question: "Bagian komputer yang bersifat 'volatile' (data hilang saat mati) adalah...", options: ["Hard drive", "SSD", "RAM", "CPU"], correct: 2, reward: 200, penalty: 100 },
+            { question: "Apa yang terjadi ketika sebuah program 'crash'?", options: ["OS berhasil mengelola program", "Manajemen proses gagal", "CPU menjadi terlalu dingin", "RAM menjadi terlalu besar"], correct: 1, reward: 240, penalty: 120 },
+            { question: "Sistem operasi membantu dalam 'Manajemen Sumber Daya' dengan...", options: ["Memaksimalkan penggunaan sumber daya", "Menghilangkan semua sumber daya", "Mengabaikan sumber daya", "Membeli sumber daya baru"], correct: 0, reward: 220, penalty: 110 },
+            { question: "Siklus IPO adalah model yang menyederhanakan cara...", options: ["manusia berpikir", "komputer bekerja", "internet berfungsi", "listrik mengalir"], correct: 1, reward: 210, penalty: 105 },
+            { question: "Perangkat yang mengubah data digital menjadi data cetak (hard copy) adalah...", options: ["Keyboard", "Scanner", "Monitor", "Printer"], correct: 3, reward: 170, penalty: 85 },
+            { question: "Komponen yang menyimpan data yang sedang diproses oleh CPU adalah...", options: ["Hard drive", "RAM", "Monitor", "Printer"], correct: 1, reward: 200, penalty: 100 },
+            { question: "Yang mana dari berikut ini yang **bukan** merupakan Perangkat Input?", options: ["Mouse", "Keyboard", "Microphone", "Speaker"], correct: 3, reward: 150, penalty: 75 },
+            { question: "Tugas OS yang paling penting adalah...", options: ["Menghasilkan suara", "Mengelola file", "Mengelola interaksi antara hardware dan software", "Menyalakan komputer"], correct: 2, reward: 300, penalty: 150 },
+            { question: "Bagaimana cara kerja 'Siklus IPO' pada smartphone saat membuka kamera?", options: ["Input: Sentuh ikon kamera; Proses: Aplikasi kamera terbuka; Output: Gambar terlihat", "Input: Foto disimpan; Proses: Foto diunggah; Output: Foto dicetak", "Input: Sentuh layar; Proses: Kamera merekam; Output: Video dikirim", "Input: Tekan tombol; Proses: Suara direkam; Output: Suara dimainkan"], correct: 0, reward: 250, penalty: 125 },
+            { question: "Sistem operasi yang secara dominan menguasai pasar mobile adalah...", options: ["iOS dan Linux", "Android dan iOS", "Windows dan Android", "Linux dan Windows"], correct: 1, reward: 240, penalty: 120 },
+            { question: "Mengapa sebuah komputer perlu 'Perangkat Output'?", options: ["Agar bisa memproses data", "Agar bisa menerima perintah", "Agar bisa menampilkan hasil", "Agar bisa menyimpan data"], correct: 2, reward: 180, penalty: 90 },
+            { question: "Apa peran 'proses' dalam siklus IPO?", options: ["Menerima data", "Mengolah data", "Menampilkan data", "Menyimpan data"], correct: 1, reward: 160, penalty: 80 },
+            { question: "Ketika Anda mencabut flash drive, OS melakukan tugas...", options: ["Manajemen Sumber Daya", "Manajemen Proses", "Manajemen Berkas", "Antarmuka Pengguna"], correct: 0, reward: 220, penalty: 110 },
+            { question: "Perangkat yang menerima perintah dari pengguna adalah...", options: ["Perangkat Output", "Perangkat Input", "Perangkat Proses", "Memori"], correct: 1, reward: 170, penalty: 85 },
+            { question: "Apa yang terjadi di 'Proses' ketika Anda mengetik 'A'?", options: ["'A' muncul di layar", "Sinyal listrik diubah menjadi data biner", "Data biner disimpan", "Keyboard memancarkan sinyal"], correct: 1, reward: 200, penalty: 100 },
+            { question: "Sistem Operasi adalah penghubung antara...", options: ["Keyboard dan mouse", "Internet dan komputer", "Perangkat keras dan pengguna", "Perangkat keras dan perangkat lunak"], correct: 3, reward: 250, penalty: 125 },
+            { question: "Ketika Anda menarik uang dari ATM, 'Output' yang didapat adalah...", options: ["PIN", "Saldo", "Uang tunai dan struk", "Kartu"], correct: 2, reward: 190, penalty: 95 },
+            { question: "Manajemen Proses pada OS memastikan setiap aplikasi...", options: ["mendapat memori yang sama", "tidak mengganggu satu sama lain", "memiliki ukuran yang sama", "hanya berjalan satu per satu"], correct: 1, reward: 230, penalty: 115 },
+            { question: "Apa peran utama Arsitektur Von Neumann?", options: ["Menyimpan data permanen", "Sebagai fondasi untuk komputer modern", "Mengelola jaringan internet", "Mencetak dokumen"], correct: 1, reward: 260, penalty: 130 },
+            { question: "Sebuah 'monitor' menampilkan informasi yang sudah diolah. Ini adalah peran dari...", options: ["Perangkat Input", "Perangkat Output", "Perangkat Proses", "Perangkat Penyimpanan"], correct: 1, reward: 160, penalty: 80 }
+        ];
+
+        const properties = [
+            { name: "MULAI", type: "corner", color: "", price: 0, rent: 0 },
+            { name: "Jl. Mediterania", type: "property", color: "#8B4513", price: 60, rent: 2 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Jl. Baltik", type: "property", color: "#8B4513", price: 60, rent: 4 },
+            { name: "Pajak Penghasilan", type: "tax", color: "", price: 0, rent: 200 },
+            { name: "Stasiun Kereta", type: "railroad", color: "", price: 200, rent: 25 },
+            { name: "Jl. Oriental", type: "property", color: "#87CEEB", price: 100, rent: 6 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Jl. Vermont", type: "property", color: "#87CEEB", price: 100, rent: 6 },
+            { name: "Jl. Connecticut", type: "property", color: "#87CEEB", price: 120, rent: 8 },
+            { name: "PENJARA", type: "corner", color: "", price: 0, rent: 0 },
+            { name: "Jl. St. Charles", type: "property", color: "#FF1493", price: 140, rent: 10 },
+            { name: "Perusahaan Listrik", type: "utility", color: "", price: 150, rent: 0 },
+            { name: "Jl. States", type: "property", color: "#FF1493", price: 140, rent: 10 },
+            { name: "Jl. Virginia", type: "property", color: "#FF1493", price: 160, rent: 12 },
+            { name: "Stasiun Pennsylvania", type: "railroad", color: "", price: 200, rent: 25 },
+            { name: "Jl. St. James", type: "property", color: "#FFA500", price: 180, rent: 14 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Jl. Tennessee", type: "property", color: "#FFA500", price: 180, rent: 14 },
+            { name: "Jl. New York", type: "property", color: "#FFA500", price: 200, rent: 16 },
+            { name: "Parkir Gratis", type: "corner", color: "", price: 0, rent: 0 },
+            { name: "Jl. Kentucky", type: "property", color: "#FF0000", price: 220, rent: 18 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Jl. Indiana", type: "property", color: "#FF0000", price: 220, rent: 18 },
+            { name: "Jl. Illinois", type: "property", color: "#FF0000", price: 240, rent: 20 },
+            { name: "Stasiun B&O", type: "railroad", color: "", price: 200, rent: 25 },
+            { name: "Jl. Atlantic", type: "property", color: "#FFFF00", price: 260, rent: 22 },
+            { name: "Jl. Ventnor", type: "property", color: "#FFFF00", price: 260, rent: 22 },
+            { name: "Perusahaan Air", type: "utility", color: "", price: 150, rent: 0 },
+            { name: "Taman Marvin", type: "property", color: "#FFFF00", price: 280, rent: 24 },
+            { name: "MASUK PENJARA", type: "corner", color: "", price: 0, rent: 0 },
+            { name: "Jl. Pacific", type: "property", color: "#008000", price: 300, rent: 26 },
+            { name: "Jl. North Carolina", type: "property", color: "#008000", price: 300, rent: 26 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Jl. Pennsylvania", type: "property", color: "#008000", price: 320, rent: 28 },
+            { name: "Stasiun Short Line", type: "railroad", color: "", price: 200, rent: 25 },
+            { name: "Soal Bonus", type: "question", color: "", price: 0, rent: 0 },
+            { name: "Taman Park", type: "property", color: "#0000FF", price: 350, rent: 35 },
+            { name: "Pajak Mewah", type: "tax", color: "", price: 0, rent: 100 },
+            { name: "Jl. Boardwalk", type: "property", color: "#0000FF", price: 400, rent: 50 }
+        ];
+
+        let gameState = {
+            players: [],
+            currentPlayer: 0,
+            gameStarted: false,
+            ownedProperties: {},
+            gameTimer: null,
+            timeRemaining: 0,
+            gameDuration: 15
+        };
+
+        const playerColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'];
+        let customPlayerNames = [];
+
+        // Initialize player inputs on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            generatePlayerInputs();
+        });
+
+        function generatePlayerInputs() {
+            const playerCount = parseInt(document.getElementById('playerCount').value);
+            const container = document.getElementById('playerInputs');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < playerCount; i++) {
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'mb-4';
+                
+                inputDiv.innerHTML = `
+                    <label class="block text-sm font-medium mb-2">
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 rounded-full mr-2" style="background-color: ${playerColors[i]}"></div>
+                            Nama Pemain ${i + 1}:
+                        </div>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="playerName${i}" 
+                        placeholder="Masukkan nama pemain ${i + 1}" 
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                        maxlength="15"
+                        required
+                    >
+                `;
+                
+                container.appendChild(inputDiv);
+            }
+        }
+
+        function proceedToGame() {
+            const playerCount = parseInt(document.getElementById('playerCount').value);
+            customPlayerNames = [];
+            let allNamesValid = true;
+            
+            // Collect and validate player names
+            for (let i = 0; i < playerCount; i++) {
+                const nameInput = document.getElementById(`playerName${i}`);
+                const name = nameInput.value.trim();
+                
+                if (name === '') {
+                    nameInput.style.borderColor = '#ef4444';
+                    allNamesValid = false;
+                    showMessage(`Nama pemain ${i + 1} tidak boleh kosong!`, "error");
+                } else if (name.length < 2) {
+                    nameInput.style.borderColor = '#ef4444';
+                    allNamesValid = false;
+                    showMessage(`Nama pemain ${i + 1} minimal 2 karakter!`, "error");
+                } else if (customPlayerNames.includes(name)) {
+                    nameInput.style.borderColor = '#ef4444';
+                    allNamesValid = false;
+                    showMessage(`Nama "${name}" sudah digunakan!`, "error");
+                } else {
+                    nameInput.style.borderColor = '#22c55e';
+                    customPlayerNames.push(name);
+                }
+            }
+            
+            if (allNamesValid) {
+                // Show registered players
+                showRegisteredPlayers();
+                
+                // Switch to game setup
+                document.getElementById('playerLogin').classList.add('hidden');
+                document.getElementById('gameSetup').classList.remove('hidden');
+                
+                showMessage("Semua pemain berhasil terdaftar!", "success");
+            }
+        }
+
+        function showRegisteredPlayers() {
+            const container = document.getElementById('registeredPlayers');
+            container.innerHTML = '';
+            
+            customPlayerNames.forEach((name, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'flex items-center p-3 bg-gray-50 rounded-lg';
+                
+                playerDiv.innerHTML = `
+                    <div class="w-6 h-6 rounded-full mr-3" style="background-color: ${playerColors[index]}"></div>
+                    <span class="font-semibold">${name}</span>
+                    <span class="ml-auto text-sm text-gray-500">Pemain ${index + 1}</span>
+                `;
+                
+                container.appendChild(playerDiv);
+            });
+        }
+
+        function backToLogin() {
+            document.getElementById('gameSetup').classList.add('hidden');
+            document.getElementById('playerLogin').classList.remove('hidden');
+            customPlayerNames = [];
+        }
+
+        function startGame() {
+            const playerCount = parseInt(document.getElementById('playerCount').value);
+            const timerDuration = parseInt(document.getElementById('gameTimer').value);
+            
+            // Initialize players with custom names
+            gameState.players = [];
+            for (let i = 0; i < playerCount; i++) {
+                gameState.players.push({
+                    id: i,
+                    name: customPlayerNames[i] || `Pemain ${i + 1}`,
+                    money: 1500,
+                    position: 0,
+                    color: playerColors[i],
+                    inJail: false,
+                    properties: [],
+                    points: 0
+                });
+            }
+            
+            gameState.currentPlayer = 0;
+            gameState.gameStarted = true;
+            gameState.ownedProperties = {};
+            gameState.gameDuration = timerDuration;
+            
+            // Start timer if duration is set
+            if (timerDuration > 0) {
+                gameState.timeRemaining = timerDuration * 60; // Convert to seconds
+                document.getElementById('gameTimerDisplay').classList.remove('hidden');
+                startGameTimer();
+            }
+            
+            document.getElementById('gameSetup').classList.add('hidden');
+            document.getElementById('gameBoard').classList.remove('hidden');
+            
+            createBoard();
+            updatePlayersInfo();
+            updateCurrentPlayerInfo();
+            showMessage("Game Dimulai! " + gameState.players[0].name + " main duluan!", "success");
+        }
+
+        function createBoard() {
+            const board = document.getElementById('monopolyBoard');
+            board.innerHTML = '';
+            
+            // Create grid positions for properties
+            const gridPositions = [
+                // Bottom row (right to left)
+                {row: 11, col: 11}, {row: 11, col: 10}, {row: 11, col: 9}, {row: 11, col: 8}, {row: 11, col: 7}, 
+                {row: 11, col: 6}, {row: 11, col: 5}, {row: 11, col: 4}, {row: 11, col: 3}, {row: 11, col: 2},
+                // Left column (bottom to top)
+                {row: 11, col: 1}, {row: 10, col: 1}, {row: 9, col: 1}, {row: 8, col: 1}, {row: 7, col: 1}, 
+                {row: 6, col: 1}, {row: 5, col: 1}, {row: 4, col: 1}, {row: 3, col: 1}, {row: 2, col: 1},
+                // Top row (left to right)
+                {row: 1, col: 1}, {row: 1, col: 2}, {row: 1, col: 3}, {row: 1, col: 4}, {row: 1, col: 5}, 
+                {row: 1, col: 6}, {row: 1, col: 7}, {row: 1, col: 8}, {row: 1, col: 9}, {row: 1, col: 10},
+                // Right column (top to bottom)
+                {row: 1, col: 11}, {row: 2, col: 11}, {row: 3, col: 11}, {row: 4, col: 11}, {row: 5, col: 11}, 
+                {row: 6, col: 11}, {row: 7, col: 11}, {row: 8, col: 11}, {row: 9, col: 11}, {row: 10, col: 11}
+            ];
+            
+            properties.forEach((property, index) => {
+                const propertyDiv = document.createElement('div');
+                propertyDiv.className = 'property';
+                propertyDiv.id = `property-${index}`;
+                propertyDiv.onclick = () => showPropertyInfo(index);
+                
+                // Set grid position
+                const gridPos = gridPositions[index];
+                propertyDiv.style.gridRow = gridPos.row;
+                propertyDiv.style.gridColumn = gridPos.col;
+                
+                // Add property color bar
+                if (property.color) {
+                    const colorBar = document.createElement('div');
+                    colorBar.className = 'property-color';
+                    colorBar.style.backgroundColor = property.color;
+                    propertyDiv.appendChild(colorBar);
+                }
+                
+                // Add property icon based on type
+                const iconDiv = document.createElement('div');
+                iconDiv.style.fontSize = '12px';
+                iconDiv.style.marginBottom = '2px';
+                
+                switch(property.type) {
+                    case 'property':
+                        iconDiv.textContent = '🏠';
+                        break;
+                    case 'railroad':
+                        iconDiv.textContent = '🚂';
+                        break;
+                    case 'utility':
+                        iconDiv.textContent = property.name.includes('Listrik') ? '⚡' : '💧';
+                        break;
+                    case 'tax':
+                        iconDiv.textContent = '💰';
+                        break;
+                    case 'question':
+                        iconDiv.textContent = '❓';
+                        break;
+                    case 'corner':
+                        if (property.name === 'MULAI') iconDiv.textContent = '🎯';
+                        else if (property.name === 'PENJARA') iconDiv.textContent = '🔒';
+                        else if (property.name === 'Parkir Gratis') iconDiv.textContent = '🅿️';
+                        else if (property.name === 'MASUK PENJARA') iconDiv.textContent = '👮';
+                        break;
+                    default:
+                        iconDiv.textContent = '';
+                }
+                
+                if (iconDiv.textContent) {
+                    propertyDiv.appendChild(iconDiv);
+                }
+                
+                // Add property name
+                const nameDiv = document.createElement('div');
+                nameDiv.textContent = property.name;
+                nameDiv.style.fontSize = '8px';
+                nameDiv.style.lineHeight = '1.1';
+                propertyDiv.appendChild(nameDiv);
+                
+                // Add price
+                if (property.price > 0) {
+                    const priceDiv = document.createElement('div');
+                    priceDiv.textContent = `$${property.price}`;
+                    priceDiv.style.fontSize = '7px';
+                    priceDiv.style.color = '#666';
+                    priceDiv.style.marginTop = '2px';
+                    propertyDiv.appendChild(priceDiv);
+                }
+                
+                board.appendChild(propertyDiv);
+            });
+            
+            // Add center area
+            const centerDiv = document.createElement('div');
+            centerDiv.className = 'center-area';
+            centerDiv.innerHTML = `
+                <div class="text-4xl font-bold text-green-700 mb-2">🏠</div>
+                <div class="text-xl font-bold text-green-700">MONOPOLY</div>
+                <div class="text-sm text-gray-600 mt-2">Classic Board Game</div>
+            `;
+            board.appendChild(centerDiv);
+            
+            // Add player pieces to the GO property
+            setTimeout(() => {
+                const goProperty = document.getElementById('property-0');
+                gameState.players.forEach((player, index) => {
+                    const piece = document.createElement('div');
+                    piece.className = 'player-piece';
+                    piece.id = `player-${index}`;
+                    piece.style.backgroundColor = player.color;
+                    piece.textContent = (index + 1);
+                    
+                    // Position players within the GO property
+                    const offset = 8;
+                    const positions = [
+                        { x: 8, y: 8 },
+                        { x: offset + 8, y: 8 },
+                        { x: 8, y: offset + 8 },
+                        { x: offset + 8, y: offset + 8 }
+                    ];
+                    
+                    piece.style.left = positions[index].x + 'px';
+                    piece.style.top = positions[index].y + 'px';
+                    
+                    goProperty.appendChild(piece);
+                });
+            }, 100);
+        }
+
+        function getPlayerPosition(propertyIndex, playerIndex) {
+            const propertyElement = document.getElementById(`property-${propertyIndex}`);
+            const board = document.getElementById('monopolyBoard');
+            
+            if (!propertyElement || !board) return { x: 0, y: 0 };
+            
+            const propertyRect = propertyElement.getBoundingClientRect();
+            const boardRect = board.getBoundingClientRect();
+            
+            // Calculate relative position within the property box
+            const relativeX = propertyRect.left - boardRect.left;
+            const relativeY = propertyRect.top - boardRect.top;
+            
+            // Position players within the property box with small offsets
+            const offset = 8;
+            const positions = [
+                { x: 8, y: 8 },
+                { x: offset + 8, y: 8 },
+                { x: 8, y: offset + 8 },
+                { x: offset + 8, y: offset + 8 }
+            ];
+            
+            return {
+                x: relativeX + positions[playerIndex].x,
+                y: relativeY + positions[playerIndex].y
+            };
+        }
+
+        function rollDice() {
+            if (!gameState.gameStarted) return;
+            
+            const dice1 = Math.floor(Math.random() * 6) + 1;
+            const dice2 = Math.floor(Math.random() * 6) + 1;
+            const total = dice1 + dice2;
+            
+            // Animate dice
+            document.getElementById('dice1').classList.add('rolling');
+            document.getElementById('dice2').classList.add('rolling');
+            
+            setTimeout(() => {
+                document.getElementById('dice1').textContent = dice1;
+                document.getElementById('dice2').textContent = dice2;
+                document.getElementById('dice1').classList.remove('rolling');
+                document.getElementById('dice2').classList.remove('rolling');
+                
+                document.getElementById('diceResult').textContent = `Total: ${total}`;
+                
+                movePlayer(total);
+                document.getElementById('rollButton').disabled = true;
+            }, 500);
+        }
+
+        function movePlayer(steps) {
+            const player = gameState.players[gameState.currentPlayer];
+            const oldPosition = player.position;
+            player.position = (player.position + steps) % 40;
+            
+            // Check if passed GO
+            if (player.position < oldPosition) {
+                player.money += 200;
+                showMessage(`${player.name} melewati MULAI! Dapat Rp 200.000`, "success");
+            }
+            
+            // Move player piece to new property
+            const piece = document.getElementById(`player-${gameState.currentPlayer}`);
+            const newProperty = document.getElementById(`property-${player.position}`);
+            
+            // Position within the new property
+            const offset = 8;
+            const positions = [
+                { x: 8, y: 8 },
+                { x: offset + 8, y: 8 },
+                { x: 8, y: offset + 8 },
+                { x: offset + 8, y: offset + 8 }
+            ];
+            
+            piece.style.left = positions[gameState.currentPlayer].x + 'px';
+            piece.style.top = positions[gameState.currentPlayer].y + 'px';
+            
+            // Append to new property
+            newProperty.appendChild(piece);
+            
+            setTimeout(() => {
+                handleLanding();
+            }, 500);
+        }
+
+        function handleLanding() {
+            const player = gameState.players[gameState.currentPlayer];
+            const property = properties[player.position];
+            
+            showMessage(`${player.name} mendarat di ${property.name}`, "info");
+            
+            // Show question for every landing (except GO and corners)
+            if (property.type !== 'corner') {
+                showQuestion();
+                return;
+            }
+            
+            // Handle corner properties immediately
+            handlePropertyAction();
+        }
+
+        function handlePropertyAction() {
+            const player = gameState.players[gameState.currentPlayer];
+            const property = properties[player.position];
+            
+            if (property.type === 'property' || property.type === 'railroad' || property.type === 'utility') {
+                if (!gameState.ownedProperties[player.position]) {
+                    // Property is available for purchase
+                    document.getElementById('buyButton').classList.remove('hidden');
+                    showPropertyInfo(player.position);
+                } else {
+                    // Property is owned, pay rent
+                    const owner = gameState.ownedProperties[player.position];
+                    if (owner !== gameState.currentPlayer) {
+                        const rent = calculateRent(player.position);
+                        player.money -= rent;
+                        gameState.players[owner].money += rent;
+                        showMessage(`${player.name} bayar sewa Rp ${rent.toLocaleString()} ke ${gameState.players[owner].name}`, "warning");
+                    }
+                }
+            } else if (property.type === 'tax') {
+                player.money -= property.rent;
+                showMessage(`${player.name} bayar pajak Rp ${property.rent.toLocaleString()}`, "warning");
+            } else if (property.name === 'MASUK PENJARA') {
+                player.position = 10;
+                player.inJail = true;
+                const piece = document.getElementById(`player-${gameState.currentPlayer}`);
+                const jailProperty = document.getElementById(`property-10`);
+                
+                // Position within jail property
+                const offset = 8;
+                const positions = [
+                    { x: 8, y: 8 },
+                    { x: offset + 8, y: 8 },
+                    { x: 8, y: offset + 8 },
+                    { x: offset + 8, y: offset + 8 }
+                ];
+                
+                piece.style.left = positions[gameState.currentPlayer].x + 'px';
+                piece.style.top = positions[gameState.currentPlayer].y + 'px';
+                jailProperty.appendChild(piece);
+                
+                showMessage(`${player.name} masuk penjara!`, "warning");
+            }
+            
+            updateCurrentPlayerInfo();
+            updatePlayersInfo();
+        }
+
+        function calculateRent(propertyIndex) {
+            const property = properties[propertyIndex];
+            return property.rent;
+        }
+
+        function buyProperty() {
+            const player = gameState.players[gameState.currentPlayer];
+            const property = properties[player.position];
+            
+            if (player.money >= property.price) {
+                player.money -= property.price;
+                gameState.ownedProperties[player.position] = gameState.currentPlayer;
+                player.properties.push(player.position);
+                
+                // Update property display
+                const propertyDiv = document.getElementById(`property-${player.position}`);
+                propertyDiv.style.borderColor = player.color;
+                propertyDiv.style.borderWidth = '3px';
+                
+                // Add building indicator
+                addBuildingIndicator(player.position, player.color);
+                
+                showMessage(`${player.name} membeli ${property.name} seharga Rp ${property.price.toLocaleString()}`, "success");
+                document.getElementById('buyButton').classList.add('hidden');
+                
+                updateCurrentPlayerInfo();
+                updatePlayersInfo();
+            } else {
+                showMessage(`${player.name} uang tidak cukup!`, "error");
+            }
+        }
+
+        function addBuildingIndicator(propertyIndex, playerColor) {
+            const propertyDiv = document.getElementById(`property-${propertyIndex}`);
+            const property = properties[propertyIndex];
+            
+            // Remove existing building indicator if any
+            const existingBuilding = propertyDiv.querySelector('.building-indicator');
+            if (existingBuilding) {
+                existingBuilding.remove();
+            }
+            
+            // Create building indicator
+            const buildingDiv = document.createElement('div');
+            buildingDiv.className = 'building-indicator';
+            buildingDiv.style.cssText = `
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                width: 12px;
+                height: 8px;
+                border-radius: 2px;
+                font-size: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 15;
+                border: 1px solid #333;
+            `;
+            
+            // Different building types based on property type
+            if (property.type === 'property') {
+                buildingDiv.style.backgroundColor = playerColor;
+                buildingDiv.textContent = '🏠';
+                buildingDiv.style.fontSize = '6px';
+            } else if (property.type === 'railroad') {
+                buildingDiv.style.backgroundColor = playerColor;
+                buildingDiv.textContent = '🚂';
+                buildingDiv.style.fontSize = '6px';
+            } else if (property.type === 'utility') {
+                buildingDiv.style.backgroundColor = playerColor;
+                buildingDiv.textContent = property.name.includes('Listrik') ? '⚡' : '💧';
+                buildingDiv.style.fontSize = '6px';
+            }
+            
+            propertyDiv.appendChild(buildingDiv);
+        }
+
+        function endTurn() {
+            document.getElementById('buyButton').classList.add('hidden');
+            document.getElementById('propertyInfo').classList.add('hidden');
+            document.getElementById('rollButton').disabled = false;
+            
+            gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+            updateCurrentPlayerInfo();
+            
+            showMessage(`Giliran ${gameState.players[gameState.currentPlayer].name}`, "info");
+        }
+
+        function showPropertyInfo(propertyIndex) {
+            const property = properties[propertyIndex];
+            const infoDiv = document.getElementById('propertyInfo');
+            const detailsDiv = document.getElementById('propertyDetails');
+            
+            let ownerInfo = '';
+            if (gameState.ownedProperties[propertyIndex] !== undefined) {
+                const owner = gameState.players[gameState.ownedProperties[propertyIndex]];
+                ownerInfo = `<div class="text-sm text-gray-600 mb-2">Pemilik: ${owner.name}</div>`;
+            }
+            
+            detailsDiv.innerHTML = `
+                <div class="font-bold">${property.name}</div>
+                ${ownerInfo}
+                ${property.price > 0 ? `<div class="text-sm">Harga: Rp ${property.price.toLocaleString()}</div>` : ''}
+                ${property.rent > 0 ? `<div class="text-sm">Sewa: Rp ${property.rent.toLocaleString()}</div>` : ''}
+            `;
+            
+            infoDiv.classList.remove('hidden');
+        }
+
+        function updateCurrentPlayerInfo() {
+            const player = gameState.players[gameState.currentPlayer];
+            document.getElementById('currentPlayerName').textContent = player.name;
+            document.getElementById('currentPlayerMoney').textContent = player.money.toLocaleString();
+            document.getElementById('currentPlayerPoints').textContent = player.points;
+            
+            const piece = document.getElementById('currentPlayerPiece');
+            piece.style.backgroundColor = player.color;
+        }
+
+        function updatePlayersInfo() {
+            const container = document.getElementById('playersInfo');
+            container.innerHTML = '';
+            
+            gameState.players.forEach((player, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = `p-3 rounded-lg ${index === gameState.currentPlayer ? 'bg-blue-50 border-2 border-blue-300' : 'bg-gray-50'}`;
+                
+                playerDiv.innerHTML = `
+                    <div class="flex items-center mb-2">
+                        <div class="w-4 h-4 rounded-full mr-2" style="background-color: ${player.color}"></div>
+                        <span class="font-bold">${player.name}</span>
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        Uang: Rp ${player.money.toLocaleString()}<br>
+                        Properti: ${player.properties.length}<br>
+                        <span class="text-blue-600 font-bold">Poin: ${player.points}</span>
+                    </div>
+                `;
+                
+                container.appendChild(playerDiv);
+            });
+        }
+
+        // Track used questions per player to ensure variety
+        let usedQuestions = {};
+
+        function showQuestion() {
+            const currentPlayerId = gameState.currentPlayer;
+            
+            // Initialize used questions for this player if not exists
+            if (!usedQuestions[currentPlayerId]) {
+                usedQuestions[currentPlayerId] = [];
+            }
+            
+            // Get available questions (not used by current player)
+            let availableQuestions = questionBank.filter((_, index) => 
+                !usedQuestions[currentPlayerId].includes(index)
+            );
+            
+            // If all questions used, reset for this player
+            if (availableQuestions.length === 0) {
+                usedQuestions[currentPlayerId] = [];
+                availableQuestions = questionBank;
+            }
+            
+            // Select random question from available ones
+            const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+            const selectedQuestion = availableQuestions[randomIndex];
+            const originalIndex = questionBank.indexOf(selectedQuestion);
+            
+            // Mark this question as used by current player
+            usedQuestions[currentPlayerId].push(originalIndex);
+            
+            document.getElementById('questionText').textContent = selectedQuestion.question;
+            document.getElementById('rewardAmount').textContent = selectedQuestion.reward.toLocaleString();
+            document.getElementById('penaltyAmount').textContent = selectedQuestion.penalty.toLocaleString();
+            
+            const optionsContainer = document.getElementById('questionOptions');
+            optionsContainer.innerHTML = '';
+            
+            selectedQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'w-full p-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg text-left transition-all';
+                button.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+                button.onclick = () => answerQuestion(index, selectedQuestion);
+                optionsContainer.appendChild(button);
+            });
+            
+            document.getElementById('questionModal').classList.remove('hidden');
+            document.getElementById('questionResult').classList.add('hidden');
+            document.getElementById('closeQuestionBtn').classList.add('hidden');
+        }
+
+        function answerQuestion(selectedIndex, question) {
+            const player = gameState.players[gameState.currentPlayer];
+            const isCorrect = selectedIndex === question.correct;
+            
+            // Disable all option buttons
+            const buttons = document.querySelectorAll('#questionOptions button');
+            buttons.forEach((btn, index) => {
+                btn.disabled = true;
+                if (index === question.correct) {
+                    btn.className = 'w-full p-3 bg-green-100 border border-green-400 rounded-lg text-left';
+                } else if (index === selectedIndex && !isCorrect) {
+                    btn.className = 'w-full p-3 bg-red-100 border border-red-400 rounded-lg text-left';
+                } else {
+                    btn.className = 'w-full p-3 bg-gray-100 border border-gray-300 rounded-lg text-left';
+                }
+            });
+            
+            const resultDiv = document.getElementById('questionResult');
+            const messageDiv = document.getElementById('resultMessage');
+            const explanationDiv = document.getElementById('resultExplanation');
+            
+            if (isCorrect) {
+                player.money += question.reward;
+                player.points += 5;
+                messageDiv.textContent = '🎉 Benar!';
+                messageDiv.className = 'text-lg font-bold mb-2 text-green-600';
+                explanationDiv.textContent = `Selamat! Anda mendapat bonus Rp ${question.reward.toLocaleString()} dan +5 poin`;
+                showMessage(`${player.name} menjawab benar! Bonus Rp ${question.reward.toLocaleString()} dan +5 poin`, "success");
+            } else {
+                player.money -= question.penalty;
+                player.points = Math.max(0, player.points - 1);
+                messageDiv.textContent = '❌ Salah!';
+                messageDiv.className = 'text-lg font-bold mb-2 text-red-600';
+                explanationDiv.textContent = `Jawaban yang benar adalah: ${question.options[question.correct]}. Denda Rp ${question.penalty.toLocaleString()} dan -1 poin`;
+                showMessage(`${player.name} menjawab salah! Denda Rp ${question.penalty.toLocaleString()} dan -1 poin`, "error");
+            }
+            
+            resultDiv.classList.remove('hidden');
+            document.getElementById('closeQuestionBtn').classList.remove('hidden');
+            
+            updateCurrentPlayerInfo();
+            updatePlayersInfo();
+        }
+
+        function closeQuestion() {
+            document.getElementById('questionModal').classList.add('hidden');
+            // After answering question, handle the property action
+            handlePropertyAction();
+        }
+
+        function startGameTimer() {
+            gameState.gameTimer = setInterval(() => {
+                gameState.timeRemaining--;
+                updateTimerDisplay();
+                
+                // Warning at 2 minutes
+                if (gameState.timeRemaining === 120) {
+                    showMessage("⚠️ Waktu tersisa 2 menit!", "warning");
+                }
+                
+                // Warning at 30 seconds
+                if (gameState.timeRemaining === 30) {
+                    showMessage("⚠️ Waktu tersisa 30 detik!", "warning");
+                }
+                
+                // Game ends when time is up
+                if (gameState.timeRemaining <= 0) {
+                    endGameByTimer();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(gameState.timeRemaining / 60);
+            const seconds = gameState.timeRemaining % 60;
+            const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('timerDisplay').textContent = display;
+            
+            // Change color based on remaining time
+            const timerElement = document.getElementById('timerDisplay');
+            if (gameState.timeRemaining <= 30) {
+                timerElement.className = 'text-3xl font-bold text-center text-red-600';
+            } else if (gameState.timeRemaining <= 120) {
+                timerElement.className = 'text-3xl font-bold text-center text-yellow-600';
+            } else {
+                timerElement.className = 'text-3xl font-bold text-center text-orange-600';
+            }
+        }
+
+        function endGameByTimer() {
+            clearInterval(gameState.gameTimer);
+            gameState.gameStarted = false;
+            
+            // Calculate final scores with a more balanced formula
+            const finalScores = gameState.players.map(player => ({
+                ...player,
+                totalScore: player.money + (player.points * 50) + (player.properties.length * 100)
+            })).sort((a, b) => b.totalScore - a.totalScore);
+            
+            showFinalResults(finalScores);
+        }
+
+        function showFinalResults(finalScores) {
+            const container = document.getElementById('finalResults');
+            container.innerHTML = '';
+            
+            // Winner announcement
+            const winner = finalScores[0];
+            const winnerDiv = document.createElement('div');
+            winnerDiv.className = 'text-center mb-6 p-4 bg-yellow-50 border-2 border-yellow-300 rounded-lg';
+            winnerDiv.innerHTML = `
+                <div class="text-2xl font-bold text-yellow-600 mb-2">🏆 PEMENANG 🏆</div>
+                <div class="flex items-center justify-center mb-2">
+                    <div class="w-8 h-8 rounded-full mr-3" style="background-color: ${winner.color}"></div>
+                    <span class="text-xl font-bold">${winner.name}</span>
+                </div>
+                <div class="text-lg text-gray-600">Total Skor: ${winner.totalScore.toLocaleString()}</div>
+            `;
+            container.appendChild(winnerDiv);
+            
+            // All players ranking
+            const rankingDiv = document.createElement('div');
+            rankingDiv.innerHTML = '<h4 class="font-bold mb-3 text-center">📊 Peringkat Final</h4>';
+            
+            finalScores.forEach((player, index) => {
+                const rankDiv = document.createElement('div');
+                rankDiv.className = `flex items-center justify-between p-3 mb-2 rounded-lg ${index === 0 ? 'bg-yellow-100 border-2 border-yellow-300' : 'bg-gray-50'}`;
+                
+                rankDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="text-lg font-bold mr-3">#${index + 1}</span>
+                        <div class="w-6 h-6 rounded-full mr-3" style="background-color: ${player.color}"></div>
+                        <span class="font-semibold">${player.name}</span>
+                    </div>
+                    <div class="text-right text-sm">
+                        <div class="font-bold">Skor: ${player.totalScore.toLocaleString()}</div>
+                        <div class="text-gray-600">
+                            Uang: Rp ${player.money.toLocaleString()} | 
+                            Poin: ${player.points} | 
+                            Properti: ${player.properties.length}
+                        </div>
+                    </div>
+                `;
+                
+                rankingDiv.appendChild(rankDiv);
+            });
+            
+            container.appendChild(rankingDiv);
+            document.getElementById('gameEndModal').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            // Reset game state
+            gameState = {
+                players: [],
+                currentPlayer: 0,
+                gameStarted: false,
+                ownedProperties: {},
+                gameTimer: null,
+                timeRemaining: 0,
+                gameDuration: 15
+            };
+            
+            // Reset used questions tracking
+            usedQuestions = {};
+            
+            document.getElementById('gameEndModal').classList.add('hidden');
+            document.getElementById('gameBoard').classList.add('hidden');
+            document.getElementById('gameTimerDisplay').classList.add('hidden');
+            document.getElementById('gameSetup').classList.remove('hidden');
+            
+            showMessage("Siap untuk game baru!", "success");
+        }
+
+        function backToMenu() {
+            // Reset everything
+            gameState = {
+                players: [],
+                currentPlayer: 0,
+                gameStarted: false,
+                ownedProperties: {},
+                gameTimer: null,
+                timeRemaining: 0,
+                gameDuration: 15
+            };
+            
+            customPlayerNames = [];
+            usedQuestions = {};
+            
+            document.getElementById('gameEndModal').classList.add('hidden');
+            document.getElementById('gameBoard').classList.add('hidden');
+            document.getElementById('gameSetup').classList.add('hidden');
+            document.getElementById('gameTimerDisplay').classList.add('hidden');
+            document.getElementById('playerLogin').classList.remove('hidden');
+            
+            // Reset form
+            document.getElementById('playerCount').value = '2';
+            document.getElementById('gameTimer').value = '15';
+            generatePlayerInputs();
+            
+            showMessage("Kembali ke menu utama", "info");
+        }
+
+        function showMessage(message, type) {
+            const container = document.getElementById('gameMessages');
+            const messageDiv = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+            
+            messageDiv.className = `${colors[type]} text-white p-3 rounded-lg mb-2 shadow-lg`;
+            messageDiv.textContent = message;
+            
+            container.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 3000);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'983a678ec69381a7',t:'MTc1ODYzNDMwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
